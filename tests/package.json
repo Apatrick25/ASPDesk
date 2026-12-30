@@ -1,0 +1,8 @@
+{
+  "name": "aspdesk-tests",
+  "private": true,
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "@electric-sql/pglite": "0.3.14"
+  }
+}

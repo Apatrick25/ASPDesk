@@ -697,3 +697,66 @@ dialog .ai {
 .ticket {
   padding-block: 10px;
 }
+[hidden] {
+  display: none !important;
+}
+.roles {
+  display: flex;
+  gap: 3px;
+  background: #f0f1f7;
+  padding: 4px;
+  border-radius: 10px;
+}
+.roles button {
+  padding: 7px 12px;
+  border-radius: 7px;
+  color: #586078;
+}
+.roles button[aria-pressed="true"] {
+  color: var(--v);
+  background: white;
+  box-shadow: 0 1px 4px #14173320;
+  font-weight: 650;
+}
+.shared {
+  background: #edfaf6;
+}
+.note small {
+  margin-bottom: 5px;
+}
+@media (max-width: 940px) {
+  #crumb {
+    display: none;
+  }
+  header {
+    gap: 12px;
+  }
+}
+@media (max-width: 700px) {
+  header {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  #search {
+    order: 5;
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .roles {
+    margin-right: auto;
+  }
+  .roles button {
+    padding: 7px 9px;
+  }
+  header .avatar {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-width: 370px) {
+  header .avatar {
+    display: none;
+  }
+}

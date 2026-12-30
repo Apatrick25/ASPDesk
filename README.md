@@ -6,11 +6,11 @@ A browser-based IT help desk by Andre Patrick. Explore a simulated technician’
 
 ## Try a support scenario
 
-1. Choose **New ticket**. Enter a fictional requester, the subject **VPN outage**, and the description **Everyone lost connectivity**.
-2. Check the suggested Network category and High priority. You can override either before creating the ticket.
-3. Assign the ticket to Andre Patrick and set it to **In progress**. Save and open **My tickets**.
-4. Review the troubleshooting steps, draft a reply and record a resolution. Mark the ticket **Resolved** and see the counts change in **Analytics**.
-5. Use **Reset demo** to restore the sample queue in your browser.
+1. Choose **Employee** and submit a **New ticket** as Jordan Lee. Try **VPN outage** with the description **Everyone lost connectivity**.
+2. Check the suggested Network category and High priority. Create the ticket and close the confirmation.
+3. Switch to **Technician**, open the newest ticket and assign it to Andre Patrick. Set it to **In progress**, add an internal note and save.
+4. Open the ticket again. Choose **Reply to employee**, post a resolution and select **Resolved** before saving.
+5. Switch back to **Employee**. Open the request to see the reply. Posting a follow-up reopens it. **Reset demo** restores the 18 original tickets.
 
 ## How triage works
 
@@ -30,7 +30,11 @@ flowchart TD
     Data --> Reports[Analytics]
 ```
 
-The app uses HTML, CSS and JavaScript with no runtime dependencies. Each browser has its own data. This portfolio simulation has no shared database, employee authentication, outgoing email or generative AI service. Use fictional information only.
+The app uses HTML, CSS and JavaScript with no runtime dependencies. Both roles share one queue in sessionStorage. Reloading keeps the queue, and closing the tab normally ends the session. The role switch simulates the two views. Anyone using the demo can switch roles and read internal notes. This portfolio simulation has no shared database, employee authentication, outgoing email or generative AI service. Use fictional information only.
+
+## Database work in progress
+
+The SQL migration under `supabase/migrations` prepares a private queue per Supabase Auth visitor. It is not connected to the live demo. The isolation test runs the migration in PGlite with simulated visitor identities and checks row-level policies. Both fictional personas belong to the same visitor.
 
 ## Run locally
 
@@ -46,10 +50,11 @@ With Node.js 22 or newer, run the same checks as the GitHub Actions workflow.
 
 ```sh
 node --check public/app.js
-node --test model.test.cjs
+npm ci --prefix tests --ignore-scripts
+node --test model.test.cjs tests/*.cjs
 ```
 
-The tests cover category routing, unknown issues, empty input and priority precedence. They are regression checks. They do not measure accuracy on real support data.
+The tests cover role switching, ticket replies, visitor isolation, category routing, unknown issues, empty input and priority precedence. They are regression checks. They do not measure accuracy on real support data.
 
 ## Deployment
 

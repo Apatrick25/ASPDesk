@@ -14,7 +14,14 @@
           aria-label="Menu"
           onclick="rail.classList.toggle('show')"
         ></button
-        ><strong id="crumb"></strong><label id="search"></label
+        ><strong id="crumb"></strong>
+        <div class="roles" role="group" aria-label="Demo role">
+          <button id="employee" onclick="switchRole(true)">Employee</button
+          ><button id="technician" onclick="switchRole(false)">
+            Technician
+          </button>
+        </div>
+        <label id="search"></label
         ><button
           id="bell"
           aria-label="Priority alerts"

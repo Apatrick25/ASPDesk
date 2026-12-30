@@ -120,11 +120,15 @@ const seed = [
   updated: now - min * 60000,
   notes: [],
 }));
+const employeeName = "Jordan Lee";
+let asEmployee = sessionStorage.getItem("role") === "employee";
+if (asEmployee) page = "Tickets";
 let tickets =
-  JSON.parse(localStorage.getItem("asp-v1") || "null") || structuredClone(seed);
+  JSON.parse(sessionStorage.getItem("asp-demo-v2") || "null") ||
+  structuredClone(seed);
 function save() {
   try {
-    localStorage.setItem("asp-v1", JSON.stringify(tickets));
+    sessionStorage.setItem("asp-demo-v2", JSON.stringify(tickets));
   } catch {
     notice("Storage unavailable. Changes are temporary.");
   }
@@ -170,8 +174,13 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("click", (e) => {
   if (!e.target.closest("aside,#menu")) rail.classList.remove("show");
 });
+function switchRole(employee) {
+  asEmployee = employee;
+  sessionStorage.setItem("role", employee ? "employee" : "technician");
+  go(employee ? "Tickets" : "Overview");
+}
 function go(p, s = "", pr = "", c = "") {
-  page = p;
+  page = asEmployee && p !== "Knowledge base" ? "Tickets" : p;
   query = $("#search input").value = "";
   statusFilter = s;
   priority = pr;
@@ -189,7 +198,9 @@ function nav(p) {
     "')\">" +
     icon(p) +
     p +
-    (p === "Tickets" ? "<small class=end>" + tickets.length + "</small>" : "") +
+    (p === "Tickets" && !asEmployee
+      ? "<small class=end>" + tickets.length + "</small>"
+      : "") +
     "</button>"
   );
 }
@@ -204,6 +215,7 @@ function filtered() {
   return tickets
     .filter(
       (t) =>
+        (!asEmployee || t.name === employeeName) &&
         (page !== "Urgent tickets" || urgent(t)) &&
         (page !== "My tickets" || t.a === 1) &&
         (!priority || priorities[t.p] === priority) &&
@@ -329,14 +341,18 @@ function insights() {
   return `<section class="panel pad ai"><h2 class=line>${icon("ai")} Queue insights</h2><p>${open.length ? `<b>${top[0]}</b> accounts for ${top[1]} of ${open.length} unresolved tickets. ${open.filter(urgent).length} high-priority tickets need attention.` : "All tickets are resolved."}</p><button class=link onclick="go('Urgent tickets')">Review priority queue</button><svg class=wave viewBox="0 0 160 55" preserveAspectRatio=none>${Array.from({ length: 15 }, (_, i) => `<path d="M0 60 Q45 ${58 - i * 3} 83 ${42 + i} T160 ${i * 3}" stroke="#8a6bf5" opacity=".4" fill="none"/>`).join("")}</svg></section>`;
 }
 function render() {
-  rail.innerHTML = `<div class=logo><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#694aed"/><path fill="white" d="M5 27 16 8h5L11 27zm10 0 8-14 8 14h-6l-2-4h-5z"/></svg>ASPDesk</div><nav><div class=label>WORKSPACE</div>${["Overview", "Tickets", "My tickets", "Analytics"].map(nav).join("")}<div class=label>SUPPORT</div>${nav("Knowledge base")}<button onclick="profile()">${icon("info")}About ASPDesk</button><button onclick="resetDemo()">${icon("In progress")}Reset demo</button></nav><button class=user onclick="profile()"><span class=avatar>AP</span><span>Andre Patrick<small>IT Technician</small></span></button>`;
-  $("#crumb").textContent = page;
+  rail.innerHTML = `<div class=logo><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#694aed"/><path fill="white" d="M5 27 16 8h5L11 27zm10 0 8-14 8 14h-6l-2-4h-5z"/></svg>ASPDesk</div><nav><div class=label>WORKSPACE</div>${(asEmployee ? ["Tickets"] : ["Overview", "Tickets", "My tickets", "Analytics"]).map(nav).join("")}<div class=label>SUPPORT</div>${nav("Knowledge base")}<button onclick="profile()">${icon("info")}About ASPDesk</button><button onclick="resetDemo()">${icon("In progress")}Reset demo</button></nav><button class=user onclick="profile()"><span class=avatar>${asEmployee ? "JL" : "AP"}</span><span>${asEmployee ? employeeName : agents[1]}<small>${asEmployee ? "Employee" : "IT Technician"} demo</small></span></button>`;
+  $("#employee").setAttribute("aria-pressed", String(asEmployee));
+  $("#technician").setAttribute("aria-pressed", String(!asEmployee));
+  $("#bell").hidden = asEmployee;
+  $("header .avatar").textContent = asEmployee ? "JL" : "AP";
+  $("#crumb").textContent = asEmployee ? "Employee portal" : page;
   $("#bell").classList.toggle("alert", tickets.some(urgent));
   let overview = page === "Overview",
     analytics = page === "Analytics",
     books = page === "Knowledge base";
   main.innerHTML =
-    `<div class=row><div><h1>${overview ? "Welcome back, Andre" : page}</h1><p>${overview ? "Explore the demo queue or create a sample ticket." : analytics ? "Current workload across all tickets." : books ? "Troubleshooting guides used by ASPDesk." : filtered().length + " matching tickets"}</p></div><button class=primary onclick="create()">${icon("plus")} New ticket</button></div>` +
+    `<div class=row><div><h1>${asEmployee && !books ? "My requests" : overview ? "Welcome back, Andre" : page}</h1><p>${asEmployee && !books ? "Jordan Lee · Submit a request or check for a reply." : overview ? "Switch to Employee to submit a request, then return here to resolve it." : analytics ? "Current workload across all tickets." : books ? "Troubleshooting guides used by ASPDesk." : filtered().length + " matching tickets"}</p></div><button class=primary onclick="create()">${icon("plus")} New ticket</button></div>` +
     (overview
       ? stats() +
         "<div class=grid>" +
@@ -398,13 +414,13 @@ function show(title, html) {
 function profile() {
   show(
     "About ASPDesk",
-    "<p>Built for Andre Patrick’s IT portfolio. You’re using a simulated technician account. My tickets shows work assigned to Andre.</p><p>A local text classifier compares ticket language with five support categories, with an Other fallback. Priority uses impact keywords. Guidance comes from the knowledge base. Review suggestions before acting.</p><p>Fictional demo data and changes stay in this browser. Use sample information only. No messages are sent.</p>",
+    "<p>Built for Andre Patrick’s IT portfolio. Switch between two simulated roles. Jordan Lee can submit requests and reply. Andre Patrick can manage the queue, share replies and keep internal notes.</p><p>A local text classifier compares ticket language with five support categories, with an Other fallback. Priority uses impact keywords. Guidance comes from the knowledge base. Review suggestions before acting.</p><p>Changes stay in this tab for the session. Both views share the same demo data. Use fictional information only. No emails are sent.</p>",
   );
 }
 function create() {
   show(
     "New ticket",
-    `<form><label>Requester<input name=requester required maxlength=65 placeholder="Full name"></label><label>Subject<input name=subject required maxlength=110 placeholder="What’s going wrong?"></label><label>Description<textarea name=description required maxlength=1400 placeholder="Include symptoms and who’s affected. Use fictional details only."></textarea></label><div class="panel ai" id=suggest>Describe the issue to see AI suggestions.</div><div class=row><label>Category<select name=category>${options(cats, "Other")}</select></label><label>Priority<select name=priority>${options(priorities, "Medium")}</select></label></div><button class=primary>Create ticket</button></form>`,
+    `<form><label>Requester<input name=requester required maxlength=65 placeholder="Full name" ${asEmployee ? 'readonly value="Jordan Lee"' : ""}></label><label>Subject<input name=subject required maxlength=110 placeholder="What’s going wrong?"></label><label>Description<textarea name=description required maxlength=1400 placeholder="Include symptoms and who’s affected. Use fictional details only."></textarea></label><div class="panel ai" id=suggest>Describe the issue to see AI suggestions.</div><div class=row ${asEmployee ? "hidden" : ""}><label>Category<select name=category>${options(cats, "Other")}</select></label><label>Priority<select name=priority>${options(priorities, "Medium")}</select></label></div><button class=primary>Create ticket</button></form>`,
   );
   let f = $("form"),
     el = f.elements,
@@ -434,7 +450,7 @@ function create() {
     }
     let id = Math.max(...tickets.map((t) => t.id)) + 1;
     tickets.unshift({
-      name,
+      name: asEmployee ? employeeName : name,
       title,
       desc,
       id,
@@ -452,21 +468,63 @@ function create() {
     detail(id);
   };
 }
+function thread(t) {
+  return t.notes
+    .filter((n) => !asEmployee || n.shared === true)
+    .map(
+      (n) =>
+        `<div class="note ${n.shared ? "shared" : ""}"><small>${esc(n.by)} · ${n.shared ? "Reply" : "Internal note"} · ${new Date(n.at).toLocaleString()}</small>${esc(n.body)}</div>`,
+    )
+    .join("");
+}
+function requestDetail(t) {
+  if (!t || t.name !== employeeName) return;
+  show(
+    "Request #" + t.id,
+    `<h3 style="margin-top:16px">${esc(t.title)}</h3><p>${esc(t.desc)}</p><div class="row note"><strong>${statuses[t.s]}</strong><span>${agents[t.a]}</span></div><small>${cats[t.cat]} · ${priorities[t.p]} priority</small>${thread(t)}
+ <form><label>Reply to support<textarea name=note required maxlength=1800 placeholder="Add details or confirm the fix…"></textarea></label>
+ <small>${t.s === 2 ? "Replying will reopen this request." : "Switch to Technician to manage this ticket."}</small><br><button class=primary>Post reply</button></form>`,
+  );
+  const form = $("form");
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const body = form.elements.note.value.trim();
+    if (!body) return;
+    if (t.s === 2) t.s = 0;
+    t.updated = Date.now();
+    t.notes.push({ by: employeeName, shared: true, body, at: t.updated });
+    save();
+    modal.close();
+    render();
+    notice("Reply posted to #" + t.id);
+  };
+}
 function detail(id) {
   let t = tickets.find((t) => t.id === id);
+  if (asEmployee) return requestDetail(t);
   show(
     "Ticket #" + id,
     `<h3 style="margin:16px 0 4px">${esc(t.title)}</h3><small>${esc(t.name)} · ${new Date(t.created).toLocaleString()}</small><p>${esc(t.desc)}</p>
-<form><div class=row><label>Status<select name=state>${options(statuses, statuses[t.s])}</select></label><label>Assignee<select name=agent>${options(agents, agents[t.a])}</select></label></div><div class=row><label>Category<select name=category>${options(cats, cats[t.cat])}</select></label><label>Priority<select name=priority>${options(priorities, priorities[t.p])}</select></label></div>
+<form><div class=row><label>Status<select name=state>${options(statuses, statuses[t.s])}</select></label><label>Assignee<select name=agent>${options(agents, agents[t.a])}</select></label></div><div class=row ${asEmployee ? "hidden" : ""}><label>Category<select name=category>${options(cats, cats[t.cat])}</select></label><label>Priority<select name=priority>${options(priorities, priorities[t.p])}</select></label></div>
 <div class="panel ai"><h3 class=line>${icon("ai")} Suggested steps</h3><div id=guide>${steps(kb[t.cat][2])}</div><button type=button class=link id=draft>Draft reply</button></div>
-${t.notes.map((n) => `<div class=note><small>${esc(n.by)} · ${new Date(n.at).toLocaleString()}</small>${esc(n.body)}</div>`).join("")}
-<label>Work note or reply draft<textarea name=note maxlength=1800 placeholder="Document the troubleshooting or resolution…"></textarea></label><small>Replies are saved locally. No email is sent.</small><br><button class=primary>Save changes</button></form>`,
+${thread(t)}
+<label>Message type<select name=visibility><option value="internal">Internal note</option><option value="reply">Reply to employee</option></select></label>
+<label>Message<textarea name=note maxlength=1800 placeholder="Document a fix or write a reply…"></textarea></label><small>Only employee replies appear in the requester’s view. No email is sent.</small><br><button class=primary>Save changes</button></form>`,
   );
   let f = $("form"),
     el = f.elements;
   el.category.onchange = () =>
     ($("#guide").innerHTML = steps(kb[el.category.selectedIndex][2]));
   $("#draft").onclick = () => {
+    if (el.note.value.trim() && el.visibility.value === "internal") {
+      el.note.setCustomValidity(
+        "Save your internal note before drafting a reply.",
+      );
+      el.note.reportValidity();
+      el.note.setCustomValidity("");
+      return;
+    }
+    el.visibility.value = "reply";
     el.note.value +=
       (el.note.value ? "\n" : "") +
       "Hi " +
@@ -489,7 +547,13 @@ ${t.notes.map((n) => `<div class=note><small>${esc(n.by)} · ${new Date(n.at).to
       body = el.note.value.trim();
     if (body || Object.keys(change).some((k) => t[k] !== change[k])) {
       Object.assign(t, change, { updated: Date.now() });
-      if (body) t.notes.push({ body, at: t.updated, by: "Andre Patrick" });
+      if (body)
+        t.notes.push({
+          body,
+          shared: el.visibility.value === "reply",
+          at: t.updated,
+          by: "Andre Patrick",
+        });
       save();
     }
     modal.close();
@@ -502,10 +566,10 @@ render();
 function resetDemo() {
   if (
     !confirm(
-      "Remove your demo changes in this browser and restore 18 sample tickets?",
+      "Remove your demo changes in this tab and restore 18 sample tickets?",
     )
   )
     return;
-  localStorage.removeItem("asp-v1");
+  sessionStorage.removeItem("asp-demo-v2");
   location.reload();
 }
