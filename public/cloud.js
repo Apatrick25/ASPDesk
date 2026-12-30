@@ -1,5 +1,8 @@
 // The publishable key is a client identifier. Visitor isolation is enforced by Postgres.
-const aspCloudConfig = null;
+const aspCloudConfig = {
+  url: "https://omyoyvxetyvmrgylwaqu.supabase.co",
+  key: "sb_publishable_AEnEF8Y7YNfWLNOxki_04w_KXrkSXI3",
+};
 function validQueue(list) {
   const index = (n, max) => Number.isInteger(n) && n >= 0 && n < max;
   const str = (v, n) => typeof v === "string" && v.length <= n;
@@ -62,7 +65,16 @@ function queueStore(client) {
     if (error || !data) throw error || Error("Cloud queue changed");
     return data.updated_at;
   }
-  return { open, read, write };
+  async function remove(version) {
+    if (!version) throw Error("Missing snapshot version");
+    const { data, error } = await table()
+      .delete()
+      .eq("updated_at", version)
+      .select("updated_at")
+      .single();
+    if (error || !data) throw error || Error("Cloud queue changed");
+  }
+  return { open, read, write, remove };
 }
 let cloudClient;
 async function loadQueueStore() {

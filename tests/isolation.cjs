@@ -14,7 +14,7 @@ create function auth.uid() returns uuid language sql stable as $$ select current
 grant usage on schema auth to authenticated;`);
   await db.exec(
     readFileSync(
-      "supabase/migrations/202612300001_demo_workspaces.sql",
+      "supabase/migrations/20261230051435_demo_workspaces.sql",
       "utf8",
     ),
   );

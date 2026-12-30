@@ -30,13 +30,13 @@ flowchart TD
     Data --> Reports[Analytics]
 ```
 
-The app uses HTML, CSS and JavaScript with no runtime dependencies. Both roles share one queue in sessionStorage. Reloading keeps the queue, and closing the tab normally ends the session. The role switch simulates the two views. Anyone using the demo can switch roles and read internal notes. This portfolio simulation has no shared database, employee authentication, outgoing email or generative AI service. Use fictional information only.
+The app uses HTML, CSS and JavaScript for the local demo. Both roles share one queue in sessionStorage. Reloading keeps the queue, and closing the tab normally ends the session. The role switch simulates the two views. Anyone using the demo can switch roles and read internal notes. Cloud storage is optional. The two fictional roles do not have separate credentials. The demo does not send email or use generative AI. Use fictional information only.
 
-## Database work in progress
+## Supabase cloud saves
 
-Cloud saves are opt-in and disabled until a dedicated Supabase project is configured. The client in `public/cloud.js` loads the SDK only when someone opens Cloud saves. After anonymous authentication, the visitor can save a snapshot of both roles and restore it from the same browser profile. Saves check the prior timestamp to guard against concurrent updates. Clearing browser data can break access to a snapshot.
+When anonymous sign-ins are enabled, choose **Cloud saves** in the sidebar and **Save snapshot**. Choose **Restore** to reload the snapshot or **Delete cloud snapshot** to remove it. Reset demo only resets the tab. The client in `public/cloud.js` loads the SDK only when someone opens Cloud saves. After anonymous authentication, the visitor can save a snapshot of both roles and restore it from the same browser profile. Saves check the prior timestamp to guard against concurrent updates. Clearing browser data can break access to a snapshot.
 
-The SQL migration under `supabase/migrations` prepares a private queue per Supabase Auth visitor. It is not connected to the live demo. The isolation test runs the migration in PGlite with simulated visitor identities and checks row-level policies. Both fictional personas belong to the same visitor.
+The SQL migration under `supabase/migrations` prepares a private queue per Supabase Auth visitor. The client uses a publishable key. Row-level security limits each visitor to their own snapshot. The isolation test runs the migration in PGlite with simulated visitor identities and checks row-level policies. Both fictional personas belong to the same visitor.
 
 ## Run locally
 
@@ -60,4 +60,4 @@ The tests use a mock client for snapshot conflicts and malformed data. They also
 
 ## Deployment
 
-Import the repository into Vercel as a static project. Keep the repository root as the project root. The output directory is public and no build command or API credentials are required. Verify the deployed URL in a signed-out window before sharing it with recruiters.
+Import the repository into Vercel as a static project. Keep the repository root as the project root. The output directory is public and no build command is required. For a fork, set aspCloudConfig in public/cloud.js to null for local-only mode, or use your own Supabase URL and publishable key after applying the migrations and enabling anonymous sign-ins. Verify the deployed URL in a signed-out window before sharing it with recruiters.

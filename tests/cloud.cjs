@@ -36,8 +36,14 @@ test("Visitor signs in once, restores tickets and cannot overwrite a newer snaps
     },
     from(name) {
       assert.equal(name, "aspdesk_demo_workspaces");
-      let pending, version;
+      let pending,
+        version,
+        deleting = false;
       return {
+        delete() {
+          deleting = true;
+          return this;
+        },
         insert(v) {
           pending = v;
           return this;
@@ -57,6 +63,11 @@ test("Visitor signs in once, restores tickets and cannot overwrite a newer snaps
         maybeSingle: async () => ({ data: row }),
         single() {
           if (row?.updated_at !== version) return { error: Error("Stale") };
+          if (deleting) {
+            const data = row;
+            row = null;
+            return { data };
+          }
           row = { ...pending, updated_at: (version || 0) + 1 };
           return { data: row };
         },
@@ -73,4 +84,7 @@ test("Visitor signs in once, restores tickets and cannot overwrite a newer snaps
   await store.write([{ ...ticket, s: 2 }], version);
   await assert.rejects(store.write([ticket], version), /Stale/);
   assert.equal((await store.read()).tickets[0].s, 2);
+  await assert.rejects(store.remove(version), /Stale/);
+  await store.remove((await store.read()).updated_at);
+  assert.equal(await store.read(), null);
 });
