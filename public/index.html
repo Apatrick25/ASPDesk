@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>ASPDesk | IT support</title
+  ><link rel="stylesheet" href="style.css" />
+  <body>
+    <aside id="rail"></aside>
+    <div id="base">
+      <header>
+        <button
+          id="menu"
+          aria-label="Menu"
+          onclick="rail.classList.toggle('show')"
+        ></button
+        ><strong id="crumb"></strong><label id="search"></label
+        ><button
+          id="bell"
+          aria-label="Priority alerts"
+          onclick="go('Urgent tickets')"
+        ></button
+        ><button class="avatar" onclick="profile()">AP</button>
+      </header>
+      <main></main>
+    </div>
+    <dialog></dialog>
+    <div id="toast" role="status"></div>
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
