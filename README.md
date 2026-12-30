@@ -34,6 +34,8 @@ The app uses HTML, CSS and JavaScript with no runtime dependencies. Both roles s
 
 ## Database work in progress
 
+Cloud saves are opt-in and disabled until a dedicated Supabase project is configured. The client in `public/cloud.js` loads the SDK only when someone opens Cloud saves. After anonymous authentication, the visitor can save a snapshot of both roles and restore it from the same browser profile. Saves check the prior timestamp to guard against concurrent updates. Clearing browser data can break access to a snapshot.
+
 The SQL migration under `supabase/migrations` prepares a private queue per Supabase Auth visitor. It is not connected to the live demo. The isolation test runs the migration in PGlite with simulated visitor identities and checks row-level policies. Both fictional personas belong to the same visitor.
 
 ## Run locally
@@ -54,7 +56,7 @@ npm ci --prefix tests --ignore-scripts
 node --test model.test.cjs tests/*.cjs
 ```
 
-The tests cover role switching, ticket replies, visitor isolation, category routing, unknown issues, empty input and priority precedence. They are regression checks. They do not measure accuracy on real support data.
+The tests use a mock client for snapshot conflicts and malformed data. They also cover role switching, ticket replies, visitor isolation, category routing, unknown issues, empty input and priority precedence. They are regression checks. They do not measure accuracy on real support data.
 
 ## Deployment
 

@@ -341,7 +341,7 @@ function insights() {
   return `<section class="panel pad ai"><h2 class=line>${icon("ai")} Queue insights</h2><p>${open.length ? `<b>${top[0]}</b> accounts for ${top[1]} of ${open.length} unresolved tickets. ${open.filter(urgent).length} high-priority tickets need attention.` : "All tickets are resolved."}</p><button class=link onclick="go('Urgent tickets')">Review priority queue</button><svg class=wave viewBox="0 0 160 55" preserveAspectRatio=none>${Array.from({ length: 15 }, (_, i) => `<path d="M0 60 Q45 ${58 - i * 3} 83 ${42 + i} T160 ${i * 3}" stroke="#8a6bf5" opacity=".4" fill="none"/>`).join("")}</svg></section>`;
 }
 function render() {
-  rail.innerHTML = `<div class=logo><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#694aed"/><path fill="white" d="M5 27 16 8h5L11 27zm10 0 8-14 8 14h-6l-2-4h-5z"/></svg>ASPDesk</div><nav><div class=label>WORKSPACE</div>${(asEmployee ? ["Tickets"] : ["Overview", "Tickets", "My tickets", "Analytics"]).map(nav).join("")}<div class=label>SUPPORT</div>${nav("Knowledge base")}<button onclick="profile()">${icon("info")}About ASPDesk</button><button onclick="resetDemo()">${icon("In progress")}Reset demo</button></nav><button class=user onclick="profile()"><span class=avatar>${asEmployee ? "JL" : "AP"}</span><span>${asEmployee ? employeeName : agents[1]}<small>${asEmployee ? "Employee" : "IT Technician"} demo</small></span></button>`;
+  rail.innerHTML = `<div class=logo><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="11" fill="#694aed"/><path fill="white" d="M5 27 16 8h5L11 27zm10 0 8-14 8 14h-6l-2-4h-5z"/></svg>ASPDesk</div><nav><div class=label>WORKSPACE</div>${(asEmployee ? ["Tickets"] : ["Overview", "Tickets", "My tickets", "Analytics"]).map(nav).join("")}<div class=label>SUPPORT</div>${nav("Knowledge base")}<button onclick="profile()">${icon("info")}About ASPDesk</button>${aspCloudConfig ? '<button onclick="cloudDialog()">' + icon("Open") + "Cloud saves</button>" : ""}<button onclick="resetDemo()">${icon("In progress")}Reset demo</button></nav><button class=user onclick="profile()"><span class=avatar>${asEmployee ? "JL" : "AP"}</span><span>${asEmployee ? employeeName : agents[1]}<small>${asEmployee ? "Employee" : "IT Technician"} demo</small></span></button>`;
   $("#employee").setAttribute("aria-pressed", String(asEmployee));
   $("#technician").setAttribute("aria-pressed", String(!asEmployee));
   $("#bell").hidden = asEmployee;
@@ -414,7 +414,7 @@ function show(title, html) {
 function profile() {
   show(
     "About ASPDesk",
-    "<p>Built for Andre Patrick’s IT portfolio. Switch between two simulated roles. Jordan Lee can submit requests and reply. Andre Patrick can manage the queue, share replies and keep internal notes.</p><p>A local text classifier compares ticket language with five support categories, with an Other fallback. Priority uses impact keywords. Guidance comes from the knowledge base. Review suggestions before acting.</p><p>Changes stay in this tab for the session. Both views share the same demo data. Use fictional information only. No emails are sent.</p>",
+    "<p>Built for Andre Patrick’s IT portfolio. Switch between two simulated roles. Jordan Lee can submit requests and reply. Andre Patrick can manage the queue, share replies and keep internal notes.</p><p>A local text classifier compares ticket language with five support categories, with an Other fallback. Priority uses impact keywords. Guidance comes from the knowledge base. Review suggestions before acting.</p><p>Edits stay in this tab unless you choose to save a copy to the cloud. Both views share the same demo data. Use fictional information only. No emails are sent.</p>",
   );
 }
 function create() {
@@ -563,6 +563,62 @@ ${thread(t)}
 }
 render();
 
+async function cloudDialog() {
+  show(
+    "Cloud saves",
+    `<p>Keep one snapshot for this browser using an anonymous Supabase account. Anyone using this browser profile may restore it. Save fictional data only.</p><p>Saving replaces the previous snapshot, including notes. Reset demo only clears this tab.</p><p id=syncStatus role=status>Checking for a saved queue…</p><br><div class=row><button id=restoreQueue class=outline disabled>Restore</button><button id=saveQueue class=primary disabled>Save snapshot</button></div>`,
+  );
+  const status = $("#syncStatus"),
+    restore = $("#restoreQueue"),
+    store = $("#saveQueue");
+  const active = () => modal.open && status.isConnected;
+  function fail() {
+    if (active())
+      status.textContent =
+        "Could not sync. Your tab is unchanged. Close and reopen Cloud saves to retry.";
+  }
+  try {
+    const service = await loadQueueStore();
+    if (!active()) return;
+    await service.open();
+    let snapshot = await service.read();
+    if (!active()) return;
+    status.textContent = snapshot
+      ? "Last saved " + new Date(snapshot.updated_at).toLocaleString()
+      : "No saved queue yet.";
+    restore.disabled = !snapshot;
+    store.disabled = false;
+    restore.onclick = () => {
+      if (!confirm("Replace this tab’s tickets with the saved snapshot?"))
+        return;
+      tickets = snapshot.tickets;
+      save();
+      modal.close();
+      go(asEmployee ? "Tickets" : "Overview");
+      notice("Queue restored");
+    };
+    store.onclick = async () => {
+      if (
+        snapshot &&
+        !confirm("Replace your saved snapshot with this tab’s tickets?")
+      )
+        return;
+      restore.disabled = store.disabled = true;
+      status.textContent = "Saving…";
+      try {
+        await service.write(tickets, snapshot?.updated_at);
+        if (active()) {
+          modal.close();
+          notice("Cloud snapshot saved");
+        }
+      } catch {
+        fail();
+      }
+    };
+  } catch {
+    fail();
+  }
+}
 function resetDemo() {
   if (
     !confirm(
